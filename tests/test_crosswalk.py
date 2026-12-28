@@ -94,6 +94,52 @@ def test_connected_groups_chain_and_filter() -> None:
     assert connected_groups(crosswalk, []) == []
 
 
+@pytest.mark.parametrize(
+    ("filename", "content"),
+    [
+        (
+            "cw.json",
+            json.dumps(
+                {
+                    "topic": "currency reporting",
+                    "links": [
+                        {
+                            "source_provision_id": "31 CFR 1010.311",
+                            "target_provision_id": "UK FCA COBS 1.1.1",
+                            "relation": "no-equivalent",
+                            "note": "Distinct threshold reporting vs general conduct scope.",
+                            "author_role": "legal-analyst",
+                            "reviewed": "2026-12-21",
+                        }
+                    ],
+                }
+            ),
+        ),
+        (
+            "cw.yaml",
+            "topic: currency reporting\n"
+            "links:\n"
+            "  - source_provision_id: 31 CFR 1010.311\n"
+            "    target_provision_id: UK FCA COBS 1.1.1\n"
+            "    relation: no-equivalent\n"
+            "    note: Distinct threshold reporting vs general conduct scope.\n"
+            "    author_role: legal-analyst\n"
+            "    reviewed: 2026-12-21\n",
+        ),
+    ],
+)
+def test_load_crosswalk_with_utf8_bom(tmp_path: Path, filename: str, content: str) -> None:
+    cw_path = tmp_path / filename
+    cw_path.write_text("\ufeff" + content, encoding="utf-8")
+    assert cw_path.read_bytes().startswith(b"\xef\xbb\xbf")
+    cw = load_crosswalk(cw_path)
+    assert cw.topic == "currency reporting"
+    assert len(cw.links) == 1
+    assert cw.links[0].source_provision_id == "31 CFR 1010.311"
+    assert cw.links[0].target_provision_id == "UK FCA COBS 1.1.1"
+    assert cw.links[0].relation == "no-equivalent"
+
+
 def test_load_crosswalk_json(tmp_path: Path) -> None:
     corpus_dir = _copy_us_and_uk_corpus(tmp_path)
     provisions = {p.citation: p for p in LocalTextAdapter(corpus_dir).provisions()}

@@ -194,7 +194,7 @@ def load_crosswalk(path: str | Path) -> Crosswalk:
     if not file_path.is_file():
         raise SchemaError(f"{file_path}: crosswalk file not found")
     try:
-        text = file_path.read_text(encoding="utf-8")
+        text = file_path.read_text(encoding="utf-8-sig")
     except OSError as exc:
         raise SchemaError(f"{file_path}: could not read crosswalk file: {exc}") from exc
 
